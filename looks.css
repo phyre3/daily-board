@@ -1,0 +1,161 @@
+/* Daily Board looks. Each look sets the colors, type and a few signature details.
+   Pick one in Settings; it's remembered on each device. */
+
+@font-face { font-family: "Jost"; src: url(jost-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Jost"; src: url(jost-latin-500-normal.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Jost"; src: url(jost-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url(newsreader-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url(newsreader-latin-500-normal.woff2) format("woff2"); font-weight: 500 600; font-display: swap; }
+@font-face { font-family: "Newsreader"; src: url(newsreader-latin-400-italic.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Public Sans"; src: url(public-sans-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Public Sans"; src: url(public-sans-latin-600-normal.woff2) format("woff2"); font-weight: 500 600; font-display: swap; }
+@font-face { font-family: "Spectral"; src: url(spectral-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Spectral"; src: url(spectral-latin-400-italic.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Spectral"; src: url(spectral-latin-500-italic.woff2) format("woff2"); font-weight: 500 600; font-style: italic; font-display: swap; }
+@font-face { font-family: "Plex Condensed"; src: url(ibm-plex-sans-condensed-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Plex Condensed"; src: url(ibm-plex-sans-condensed-latin-500-normal.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Plex Condensed"; src: url(ibm-plex-sans-condensed-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+
+/* Shared: plain sentence-case labels instead of the old monospace caps. */
+.eyebrow, .count, .due, .tag, .sched-time, .sched-kind, .ytd-split, .chip-label, .group-head, .reply-head strong, .tab .n, .pipe-count {
+  font-family: var(--font-body); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums;
+}
+.eyebrow { font-size: 14px; }
+.eyebrow .flag-late::before { content: ""; }
+.ridge { display: none; }
+.look-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.look-opt {
+  border: 1px solid var(--line-strong); background: var(--bg); border-radius: 10px; padding: 10px 8px; text-align: left;
+  display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ink);
+}
+.look-opt[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.look-opt .sw { display: flex; gap: 3px; }
+.look-opt .sw i { width: 14px; height: 14px; border-radius: 3px; display: block; }
+.look-opt small { font-weight: 400; color: var(--muted); font-size: 12px; line-height: 1.3; }
+
+/* ============ Keypad: the faceplates and backlit buttons of a lighting keypad ============ */
+:root[data-look="keypad"] {
+  --bg: #E4E6E7; --surface: #F4F5F5; --ink: #202427; --muted: #676E73; --line: #D3D7D9; --line-strong: #AEB4B8;
+  --accent: #2A3034; --accent-ink: #F4F5F5; --pin: #E39A2D; --late: #B83A2E; --soon: #9A6516;
+  --led: #F2A93B; --led-off: #C3C8CB;
+  --a-avs: #3D6E9C; --a-ward: #85507A; --a-home: #3F7A5A; --a-money: #9A7420; --a-vision: #5B5FB0;
+  --font-display: "Jost", "Futura", "Century Gothic", sans-serif;
+  --font-body: "Jost", "Futura", "Century Gothic", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="keypad"] {
+    --bg: #141719; --surface: #1F2326; --ink: #E5E7E8; --muted: #8E959A; --line: #2B3034; --line-strong: #4A5156;
+    --accent: #E5E7E8; --accent-ink: #141719; --pin: #F2A93B; --late: #F07A6C; --soon: #E2A458; --led-off: #3A4045;
+    --a-avs: #86AFDA; --a-ward: #D39AC6; --a-home: #7EC59D; --a-money: #DDB65E; --a-vision: #A2A5EE;
+    color-scheme: dark;
+  }
+}
+[data-look="keypad"] body { font-size: 16px; letter-spacing: .005em; }
+[data-look="keypad"] h1 { font-weight: 500; font-stretch: normal; letter-spacing: .16em; text-transform: uppercase; font-size: clamp(22px, 6.4vw, 28px); }
+/* Engraved button labels: the one place caps belong, because that's how keypads are engraved. */
+[data-look="keypad"] h2 { font-weight: 500; font-stretch: normal; font-size: 12.5px; letter-spacing: .2em; color: var(--muted); }
+[data-look="keypad"] .aim { border-top: 0; padding-top: 0; }
+[data-look="keypad"] .aim-text { font-family: var(--font-body); font-stretch: normal; font-weight: 400; font-size: 22px; line-height: 1.35; }
+[data-look="keypad"] .panel {
+  border-radius: 6px; border-color: var(--line);
+  box-shadow: 0 1px 0 rgba(255,255,255,.55) inset, 0 1px 2px rgba(0,0,0,.08), 0 6px 18px -10px rgba(0,0,0,.25);
+}
+[data-look="keypad"] .field, [data-look="keypad"] .btn, [data-look="keypad"] .icon-btn, [data-look="keypad"] .mini-btn { border-radius: 5px; }
+[data-look="keypad"] .chip { border-radius: 5px; }
+[data-look="keypad"] .title { font-weight: 500; }
+/* Done buttons are keypad buttons: an LED lights when the task is done. */
+[data-look="keypad"] .check {
+  width: 34px; height: 24px; border-radius: 4px; border: 1px solid var(--line-strong); position: relative; margin-top: 0;
+  background: linear-gradient(180deg, var(--surface), var(--bg));
+  box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 1px 1px rgba(0,0,0,.12);
+}
+[data-look="keypad"] .check svg { display: none; }
+[data-look="keypad"] .check::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+  background: var(--led-off);
+}
+[data-look="keypad"] .task.done .check { background: linear-gradient(180deg, var(--bg), var(--surface)); border-color: var(--line-strong); box-shadow: 0 1px 2px rgba(0,0,0,.18) inset; }
+[data-look="keypad"] .task.done .check::before { background: var(--led); box-shadow: 0 0 6px 1px var(--led); }
+[data-look="keypad"] .check:hover { border-color: var(--muted); }
+[data-look="keypad"] .tab[aria-selected="true"] { border-bottom-width: 2px; }
+[data-look="keypad"] .ytd-num { font-family: var(--font-body); font-stretch: normal; font-weight: 500; letter-spacing: .02em; color: var(--ink); }
+[data-look="keypad"] .pin[aria-pressed="true"] { color: var(--led); }
+
+/* ============ Timp at dawn: Mount Timpanogos from American Fork, first light ============ */
+:root[data-look="dawn"] {
+  --bg: #F1F3F5; --surface: #FFFFFF; --ink: #1D2935; --muted: #5C6977; --line: #DCE2E8; --line-strong: #B3BEC9;
+  --accent: #2C5A78; --accent-ink: #FFFFFF; --pin: #C98A2E; --late: #B23A2B; --soon: #94621B;
+  --ridge: #33475A; --sky-1: #F7D7A4; --sky-2: #F1F3F5;
+  --a-avs: #2C5A78; --a-ward: #7C4A72; --a-home: #3C7354; --a-money: #94701F; --a-vision: #5156A3;
+  --font-display: "Newsreader", "Georgia", serif;
+  --font-body: "Public Sans", "Segoe UI", -apple-system, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="dawn"] {
+    --bg: #101820; --surface: #172230; --ink: #E7ECF1; --muted: #93A1AF; --line: #233140; --line-strong: #3E4F61;
+    --accent: #8CB8D8; --accent-ink: #0D151C; --pin: #E8B566; --late: #F2806F; --soon: #E2AA5C;
+    --ridge: #070C11; --sky-1: #2A3A55; --sky-2: #101820;
+    --a-avs: #8CB8D8; --a-ward: #D19BC6; --a-home: #82C4A0; --a-money: #DDB660; --a-vision: #A6A9EC;
+    color-scheme: dark;
+  }
+}
+[data-look="dawn"] .ridge {
+  display: block; height: 96px; margin: -20px -16px -6px; position: relative;
+  background: linear-gradient(180deg, var(--sky-1), var(--sky-2));
+}
+[data-look="dawn"] .ridge::after {
+  content: ""; position: absolute; inset: 0; background: var(--ridge); opacity: .9;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 84' preserveAspectRatio='none'%3E%3Cpath d='M0 84V64l38-6 26 3 40-15 30 5 34-18 24 6 30-22 22 7 26-21 18 10 14-4 22 14 24-6 32 17 32-5 40 16 30-3 38 11 38-4 42 6v35z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 84' preserveAspectRatio='none'%3E%3Cpath d='M0 84V64l38-6 26 3 40-15 30 5 34-18 24 6 30-22 22 7 26-21 18 10 14-4 22 14 24-6 32 17 32-5 40 16 30-3 38 11 38-4 42 6v35z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+}
+[data-look="dawn"] .ridge::before {
+  content: ""; position: absolute; inset: 18px 0 0; background: var(--ridge); opacity: .35;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 84' preserveAspectRatio='none'%3E%3Cpath d='M0 84V40l50-8 40 10 60-16 50 6 46-14 54 12 40-6 60 14 50-4 60 10 50-6 40 8v38z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 84' preserveAspectRatio='none'%3E%3Cpath d='M0 84V40l50-8 40 10 60-16 50 6 46-14 54 12 40-6 60 14 50-4 60 10 50-6 40 8v38z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+}
+[data-look="dawn"] .masthead { position: relative; z-index: 1; }
+[data-look="dawn"] h1 { font-stretch: normal; font-weight: 500; letter-spacing: -.01em; font-size: clamp(34px, 10vw, 44px); }
+[data-look="dawn"] h2 { font-family: var(--font-display); font-stretch: normal; font-weight: 500; font-size: 21px; letter-spacing: 0; text-transform: none; }
+[data-look="dawn"] .aim { border-top: 1px solid var(--line-strong); }
+[data-look="dawn"] .aim-text { font-family: var(--font-display); font-stretch: normal; font-weight: 400; font-style: italic; font-size: 25px; line-height: 1.3; }
+[data-look="dawn"] .panel { border-radius: 10px; }
+[data-look="dawn"] .title { font-weight: 600; }
+[data-look="dawn"] .ytd-num { font-family: var(--font-display); font-stretch: normal; font-weight: 500; color: var(--ink); }
+[data-look="dawn"] .tab { font-weight: 500; }
+[data-look="dawn"] .btn { border-radius: 8px; }
+
+/* ============ Harbor: navy, brass and sailcloth, with signal-flag areas ============ */
+:root[data-look="harbor"] {
+  --bg: #EDF0F1; --surface: #FAFBFA; --ink: #102A43; --muted: #57687A; --line: #D2D9DF; --line-strong: #A3B0BC;
+  --accent: #102A43; --accent-ink: #FAFBFA; --pin: #A8823F; --late: #BE3A2B; --soon: #8E6418;
+  --a-avs: #1F5C99; --a-ward: #8C3B5E; --a-home: #2E7559; --a-money: #A8823F; --a-vision: #4F4AA0;
+  --font-display: "Spectral", "Georgia", serif;
+  --font-body: "Plex Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="harbor"] {
+    --bg: #0A1A2A; --surface: #112539; --ink: #E9EFF3; --muted: #8EA2B4; --line: #1D3550; --line-strong: #3A5571;
+    --accent: #D6B677; --accent-ink: #0A1A2A; --pin: #D6B677; --late: #F07D6C; --soon: #E2AA5C;
+    --a-avs: #79AEE3; --a-ward: #DB93B3; --a-home: #7CC7A6; --a-money: #D6B677; --a-vision: #A7A3EE;
+    color-scheme: dark;
+  }
+}
+[data-look="harbor"] body { font-size: 16.5px; }
+[data-look="harbor"] h1 { font-stretch: normal; font-style: italic; font-weight: 500; letter-spacing: -.005em; font-size: clamp(34px, 10vw, 44px); }
+[data-look="harbor"] h2 { font-family: var(--font-display); font-stretch: normal; font-style: italic; font-weight: 500; font-size: 21px; letter-spacing: 0; text-transform: none; }
+/* Chart border around the aim: a double rule, like the edge of a nautical chart. */
+[data-look="harbor"] .aim { border-top: 3px double var(--ink); border-bottom: 3px double var(--ink); padding-block: 12px 14px; }
+[data-look="harbor"] .aim-text { font-family: var(--font-display); font-stretch: normal; font-weight: 400; font-size: 23px; line-height: 1.32; }
+[data-look="harbor"] .panel { border-radius: 4px; }
+[data-look="harbor"] .field, [data-look="harbor"] .btn, [data-look="harbor"] .icon-btn, [data-look="harbor"] .mini-btn { border-radius: 4px; }
+[data-look="harbor"] .title { font-weight: 500; }
+/* Areas fly as pennants. */
+[data-look="harbor"] .chip .dot, [data-look="harbor"] .tab .dot, [data-look="harbor"] .area-label .dot {
+  border-radius: 0; width: 13px; height: 9px; clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+[data-look="harbor"] .chip { border-radius: 4px; }
+[data-look="harbor"] .task.done .check { background: var(--pin); border-color: var(--pin); }
+[data-look="harbor"] .ytd-num { font-family: var(--font-display); font-stretch: normal; font-style: italic; font-weight: 500; color: var(--ink); }
