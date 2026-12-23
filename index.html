@@ -808,6 +808,24 @@ details.done-list summary { cursor: pointer; color: var(--muted); font-size: 14p
     if (Array.isArray(h.items)) return !hasNewItems(g, h.items);
     return true; /* cleared before item tracking existed: stays cleared */
   }
+  /* Finishing or deleting a proposal to-do also clears its pipeline row, so the row stays gone
+     after the to-do is deleted or moved to the archive. Something new in monday still brings it back. */
+  function clearOpFor(t) {
+    var m = /^(Send|Review) proposals: (.+)$/.exec(t.title || "");
+    if (!m || t.source !== "pipeline") return null;
+    var kind = m[1] === "Send" ? "ready" : "review", id = hideId(kind, m[2]), h = state.hidden[id];
+    if (h && !Array.isArray(h.items)) return null; /* already cleared for good */
+    var note = String(t.note || ""), parts = noteItems(note);
+    var p = state.pipeline || {}, items = ((h && h.items) || []).concat(parts);
+    ((kind === "ready" ? p.readyToSend : p.yourReview) || []).forEach(function (g) {
+      if (g.client === m[2]) (g.items || []).forEach(function (it) { if (note.indexOf(it) !== -1 && String(it).indexOf(",") !== -1) items.push(it); });
+    });
+    items = items.filter(function (x, i) { return x && items.indexOf(x) === i; }).slice(0, 100);
+    return { op: "set", collection: "pipeHidden", id: id, data: { kind: kind, client: m[2], updated: (h && h.updated) || "", items: items, at: new Date().toISOString() } };
+  }
+  function unclearOpFor(op, before) {
+    return before ? { op: "set", collection: "pipeHidden", id: op.id, data: before } : { op: "delete", collection: "pipeHidden", id: op.id };
+  }
   function splitList(kind, list) {
     var vis = [], cleared = [], board = [];
     (list || []).forEach(function (g, i) {
@@ -966,9 +984,10 @@ details.done-list summary { cursor: pointer; color: var(--muted); font-size: 14p
       var patch = nowDone ? { status: "done", done_at: new Date().toISOString(), today: false } : { status: "open", done_at: null };
       if (state.editing === id) { state.editing = null; state.draft = null; }
       var wasStar = !!t.today;
-      db.doc("tasks/" + id).update(patch).then(function () {
+      var cop = nowDone ? clearOpFor(t) : null, had = cop && state.hidden[cop.id] ? Object.assign({}, state.hidden[cop.id]) : null;
+      write([{ op: "merge", collection: "tasks", id: id, data: patch }].concat(cop ? [cop] : [])).then(function () {
         if (nowDone) toast("Done. Nice.", function () {
-          db.doc("tasks/" + id).update({ status: "open", done_at: null, today: wasStar && pinned().length < MAX_TOP }).catch(writeError);
+          write([{ op: "merge", collection: "tasks", id: id, data: { status: "open", done_at: null, today: wasStar && pinned().length < MAX_TOP } }].concat(cop ? [unclearOpFor(cop, had)] : [])).catch(writeError);
         });
       }).catch(writeError);
       return;
@@ -991,8 +1010,9 @@ details.done-list summary { cursor: pointer; color: var(--muted); font-size: 14p
       if (state.confirmDelete !== id) { state.confirmDelete = id; renderLists(); return; }
       state.editing = null; state.draft = null; state.confirmDelete = null;
       var copy = Object.assign({}, t); delete copy.id;
-      db.doc("tasks/" + id).delete().then(function () {
-        toast("Deleted.", function () { db.doc("tasks/" + id).set(copy).then(function () { toast("Brought it back."); }).catch(writeError); });
+      var dop = clearOpFor(t), dhad = dop && state.hidden[dop.id] ? Object.assign({}, state.hidden[dop.id]) : null;
+      write([{ op: "delete", collection: "tasks", id: id }].concat(dop ? [dop] : [])).then(function () {
+        toast("Deleted.", function () { write([{ op: "set", collection: "tasks", id: id, data: copy }].concat(dop ? [unclearOpFor(dop, dhad)] : [])).then(function () { toast("Brought it back."); }).catch(writeError); });
       }).catch(writeError);
       return;
     }

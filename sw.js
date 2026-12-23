@@ -1,7 +1,7 @@
 /* Keeps the board's own files on the device so it opens fast and works with a weak signal.
    The page is fetched fresh when online (so updates show up), and the cached copy is used offline.
    Your data is never cached here; it comes from your Google Sheet. */
-var CACHE = "board-v3";
+var CACHE = "board-v4";
 var FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "looks.css",
   "jost-latin-400-normal.woff2", "jost-latin-500-normal.woff2", "jost-latin-600-normal.woff2",
   "newsreader-latin-400-normal.woff2", "newsreader-latin-500-normal.woff2", "newsreader-latin-400-italic.woff2",
