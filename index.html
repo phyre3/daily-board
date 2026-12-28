@@ -346,6 +346,13 @@ details.done-list summary { cursor: pointer; color: var(--muted); font-size: 14p
       <button class="btn btn-quiet" type="button" id="set-link">Copy setup link</button>
     </div>
     <p id="set-msg"></p>
+    <h2>Grok bots</h2>
+    <p>In Grok, tap a bot's name, then Share, then Copy link. Paste each link here. Work goes to AVS Worker, church goes to BishopBot, and everything else goes to Riff.</p>
+    <label>AVS Worker<input class="field" id="bot-worker" type="text" spellcheck="false" autocapitalize="off"></label>
+    <label>BishopBot<input class="field" id="bot-bishop" type="text" spellcheck="false" autocapitalize="off"></label>
+    <label>Riff<input class="field" id="bot-riff" type="text" spellcheck="false" autocapitalize="off"></label>
+    <div class="actions"><button class="btn" type="button" id="bots-save">Save bots</button></div>
+    <p id="bots-msg" role="status"></p>
     <h2>Look</h2>
     <div class="look-picker" role="group" aria-label="Look">
       <button type="button" class="look-opt" data-look-pick="keypad"><span class="sw"><i style="background:#202427"></i><i style="background:#E4E6E7"></i><i style="background:#F2A93B"></i></span>Keypad<small>Faceplates and backlit buttons</small></button>
@@ -587,7 +594,8 @@ details.done-list summary { cursor: pointer; color: var(--muted); font-size: 14p
     var a = [], draft = httpsUrl(t.draft_url), link = httpsUrl(t.link);
     if (draft && t.status !== "done") a.push('<a class="mini-btn primary" href="' + esc(draft) + '" target="_blank" rel="noopener">Open draft</a>');
     if (link) a.push('<a class="mini-btn' + (draft ? " quiet" : "") + '" href="' + esc(link) + '" target="_blank" rel="noopener">' + (/slack\.com/.test(link) ? "Open in Slack" : "Open thread") + '</a>');
-    a.push('<button type="button" class="mini-btn quiet" data-action="grok">Copy for Grok</button>');
+    if (t.status !== "done") a.push(grokSendHTML(t, !!draft));
+    a.push('<button type="button" class="mini-btn quiet" data-action="grok">Copy</button>');
     return '<div class="acts">' + a.join("") + '</div><div class="act-status" id="act-status" role="status">' + (state.act[t.id] || "") + "</div>";
   }
   function setAct(id, html) {
@@ -595,18 +603,51 @@ details.done-list summary { cursor: pointer; color: var(--muted); font-size: 14p
     var el = $("act-status");
     if (el && state.editing === id) el.innerHTML = html;
   }
+  /* Which Grok bot gets a task: church to BishopBot, work to AVS Worker, anything else or unclear to Riff.
+     The bots' ids are kept in the sheet and on this device, never in this file. */
+  var BOTS = [{ id: "worker", label: "AVS Worker" }, { id: "bishop", label: "BishopBot" }, { id: "riff", label: "Riff" }];
+  var BOT_LABEL = {}; BOTS.forEach(function (b) { BOT_LABEL[b.id] = b.label; });
+  state.bots = {};
+  state.grokTo = {}; /* task id -> bot picked by hand */
+  try { var savedB = JSON.parse(localStorage.getItem("board.bots") || "{}"); if (savedB && typeof savedB === "object") state.bots = savedB; } catch (e) {}
+  function botFor(t) { return state.grokTo[t.id] || (t.area === "ward" ? "bishop" : t.area === "avs" ? "worker" : "riff"); }
+  function botId(v) {
+    v = String(v || "").trim();
+    var q = /[?&]id=([^&#]+)/.exec(v);
+    return (q ? q[1] : v.replace(/[?#].*$/, "").replace(/\/+$/, "").split("/").pop()).replace(/[^A-Za-z0-9_\-]/g, "");
+  }
+  function grokHref(t, bot) {
+    var id = state.bots[bot] || "";
+    /* Grok allows about 1,000 characters once encoded, so a long note is trimmed to fit. */
+    var head = (id || bot === "riff" ? "" : "For " + BOT_LABEL[bot] + ": ") + "From my board: " + t.title;
+    var tail = (t.due ? " Due " + t.due + "." : "") + (httpsUrl(t.link) ? " Thread: " + t.link : "") + " Help me get this done.";
+    var note = t.note ? ". " + String(t.note).replace(/\s+/g, " ") : ".", enc;
+    while ((enc = encodeURIComponent(head + note + tail)).length > 990 && note.length > 1) note = Array.from(note).slice(0, -5).join("");
+    if (enc.length > 990) enc = encodeURIComponent("From my board: " + Array.from(String(t.title)).slice(0, 100).join(""));
+    return "grokbot://app/v1/prompt?" + (id ? "id=" + encodeURIComponent(id) + "&" : "") + "text=" + enc;
+  }
+  function grokSendHTML(t, quiet) {
+    var bot = botFor(t), cls = "mini-btn" + (quiet ? "" : " primary"), btn;
+    if (bot === "bishop" && !state.bots.bishop) {
+      /* Church items never fall back to another bot. */
+      btn = '<button type="button" class="' + cls + '" data-action="bots-setup">Set up BishopBot</button>';
+    } else {
+      btn = '<a class="' + cls + '" data-action="grok-send" href="' + esc(grokHref(t, bot)) + '">Send to ' + esc(state.bots[bot] ? BOT_LABEL[bot] : "Riff") + "</a>";
+    }
+    return btn + '<select class="mini-btn quiet" id="grok-to" aria-label="Which bot gets this">' + BOTS.map(function (b) {
+      return '<option value="' + b.id + '"' + (b.id === bot ? " selected" : "") + ">To: " + esc(b.label) + "</option>";
+    }).join("") + "</select>";
+  }
   function grokText(t) {
     return "From my board: " + t.title + (t.note ? "\n" + t.note : "") + (t.due ? "\nDue " + t.due : "") + "\nHelp me get this done.";
   }
   function copyForGrok(t) {
     var text = grokText(t);
-    /* Opens Grok Bot with the task filled in where the phone allows app links; the copy is the dependable part. */
-    var link = { label: "Open Grok", href: "grokbot://app/v1/prompt?text=" + encodeURIComponent(text.replace(/\s+/g, " ").slice(0, 1000)) };
     var fallback = function () {
       setAct(t.id, 'Copying is blocked here. Select this and copy it:<textarea class="field" readonly rows="4" id="grok-text">' + esc(text) + "</textarea>");
       var ta = $("grok-text"); if (ta) { ta.focus(); ta.select(); }
     };
-    try { navigator.clipboard.writeText(text).then(function () { toast("Copied. Paste it to your bot.", null, link); }, fallback); }
+    try { navigator.clipboard.writeText(text).then(function () { toast("Copied. Paste it to your bot."); }, fallback); }
     catch (e) { fallback(); }
   }
 
@@ -979,6 +1020,8 @@ details.done-list summary { cursor: pointer; color: var(--muted); font-size: 14p
     if (!db || !t) return;
 
     if (action === "grok") { copyForGrok(t); return; }
+    if (action === "bots-setup") { openSettings(true); $("bot-bishop").focus(); return; }
+    if (action === "grok-send") { return; /* the link itself opens Grok */ }
     if (action === "toggle") {
       var nowDone = t.status !== "done";
       var patch = nowDone ? { status: "done", done_at: new Date().toISOString(), today: false } : { status: "open", done_at: null };
@@ -1051,6 +1094,10 @@ details.done-list summary { cursor: pointer; color: var(--muted); font-size: 14p
     }).catch(function (e) { writeError(e); $("add-btn").disabled = false; });
   });
 
+  document.addEventListener("change", function (ev) {
+    if (ev.target.id !== "grok-to" || !state.editing) return;
+    state.grokTo[state.editing] = ev.target.value; renderLists();
+  });
   $("add-due").addEventListener("change", function (ev) {
     if (ev.target.id !== "add-date") return;
     state.addDue = /^\d{4}-\d{2}-\d{2}$/.test(ev.target.value) ? ev.target.value : ""; renderAddChips();
@@ -1131,6 +1178,10 @@ details.done-list summary { cursor: pointer; color: var(--muted); font-size: 14p
     state.today = meta.today || null;
     state.aim = meta.aim || null;
     state.hidden = data.pipeHidden || {};
+    if (meta.grokBots && typeof meta.grokBots === "object") {
+      BOTS.forEach(function (b) { if (meta.grokBots[b.id]) state.bots[b.id] = botId(meta.grokBots[b.id]); });
+      try { localStorage.setItem("board.bots", JSON.stringify(state.bots)); } catch (e) {}
+    }
     if (state.editing && !findTask(state.editing)) { state.editing = null; state.draft = null; }
     state.ready = true;
     render();
@@ -1221,7 +1272,7 @@ details.done-list summary { cursor: pointer; color: var(--muted); font-size: 14p
   function openSettings(open) {
     $("settings").hidden = !open;
     $("settings-btn").setAttribute("aria-expanded", String(open));
-    if (open) { $("set-url").value = api.url; $("set-key").value = api.key; $("set-msg").textContent = ""; $("set-url").focus(); }
+    if (open) { $("set-url").value = api.url; $("set-key").value = api.key; $("set-msg").textContent = ""; $("bots-msg").textContent = ""; BOTS.forEach(function (b) { $("bot-" + b.id).value = state.bots[b.id] || ""; }); $("set-url").focus(); }
   }
   $("settings-btn").addEventListener("click", function () { openSettings($("settings").hidden); });
   $("set-cancel").addEventListener("click", function () { openSettings(false); });
@@ -1241,6 +1292,15 @@ details.done-list summary { cursor: pointer; color: var(--muted); font-size: 14p
     }).catch(function (e) {
       $("set-msg").textContent = String(e && e.message) === "bad_key" ? "The sheet refused that key." : "Couldn't reach that address. Check that the web app is deployed with access set to Anyone.";
     });
+  });
+  $("bots-save").addEventListener("click", function () {
+    var out = {};
+    BOTS.forEach(function (b) { out[b.id] = botId($("bot-" + b.id).value); $("bot-" + b.id).value = out[b.id]; });
+    state.bots = out;
+    try { localStorage.setItem("board.bots", JSON.stringify(out)); } catch (e) {}
+    $("bots-msg").textContent = "Saved on this device.";
+    renderLists();
+    if (db && connected()) db.doc("meta/grokBots").set(out).then(function () { $("bots-msg").textContent = "Saved."; }).catch(function () { $("bots-msg").textContent = "Saved on this device only. Your sheet didn't take it."; });
   });
   $("set-link").addEventListener("click", function () {
     if (!connected()) { $("set-msg").textContent = "Connect first, then copy the link."; return; }
