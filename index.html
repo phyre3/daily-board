@@ -347,11 +347,12 @@ details.done-list summary { cursor: pointer; color: var(--muted); font-size: 14p
     </div>
     <p id="set-msg"></p>
     <h2>Grok bots</h2>
-    <p>Paste each bot's ID here. Not sure of it? Ask the bot in its chat. Don't use Create a copy or Share as Template, since those make a public template. Work goes to AVS Worker, church goes to BishopBot, and everything else goes to Riff. Pick Work Research from the To menu on a task.</p>
+    <p>Paste each bot's ID here. Not sure of it? Ask the bot in its chat. Don't use Create a copy or Share as Template, since those make a public template. Work goes to AVS Worker, church goes to BishopBot, and everything else goes to Riff. Pick Work Research or Shopper from the To menu on a task.</p>
     <label>AVS Worker<input class="field" id="bot-worker" type="text" spellcheck="false" autocapitalize="off"></label>
     <label>Work Research<input class="field" id="bot-research" type="text" spellcheck="false" autocapitalize="off"></label>
     <label>BishopBot<input class="field" id="bot-bishop" type="text" spellcheck="false" autocapitalize="off"></label>
     <label>Riff<input class="field" id="bot-riff" type="text" spellcheck="false" autocapitalize="off"></label>
+    <label>Shopper<input class="field" id="bot-shopper" type="text" spellcheck="false" autocapitalize="off"></label>
     <div class="actions"><button class="btn" type="button" id="bots-save">Save bots</button></div>
     <p id="bots-msg" role="status"></p>
     <h2>Look</h2>
@@ -606,7 +607,7 @@ details.done-list summary { cursor: pointer; color: var(--muted); font-size: 14p
   }
   /* Which Grok bot gets a task: church to BishopBot, work to AVS Worker, anything else or unclear to Riff.
      The bots' ids are kept in the sheet and on this device, never in this file. */
-  var BOTS = [{ id: "worker", label: "AVS Worker" }, { id: "research", label: "Work Research" }, { id: "bishop", label: "BishopBot" }, { id: "riff", label: "Riff" }];
+  var BOTS = [{ id: "worker", label: "AVS Worker" }, { id: "research", label: "Work Research" }, { id: "bishop", label: "BishopBot" }, { id: "riff", label: "Riff" }, { id: "shopper", label: "Shopper" }];
   var BOT_LABEL = {}; BOTS.forEach(function (b) { BOT_LABEL[b.id] = b.label; });
   state.bots = {};
   state.grokTo = {}; /* task id -> bot picked by hand */
